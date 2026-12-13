@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Beat the clock mornings</title>
+<meta name="claude:search" content="A phone-sized morning routine game for two kids. Each kid has a penguin that races a rising sun along a track to the bus as she taps off her steps, from feet on the floor to out the door. On-time steps earn each kid her own stars, a star tracker keeps totals, streaks and recent mornings, and music speeds up as time runs short. Also called a morning routine timer, kids checklist or get-ready race.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Beat the Clock">
+<meta name="theme-color" content="#0c1633">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Plan: one committed pre-dawn world. A sky panel that warms as the clock runs, a time track where the sun (clock) races two penguins (one per kid), big thumb-sized taps below. */
+:root{--night:#0c1633;--panel:#17244d;--line:#2a3c75;--ice:#eaf4ff;--mute:#9db1d6;--k0:#7fe3e0;--k1:#c9aeff;--sun:#ff9466;--star:#ffd166;
+--display:"Fredoka","Trebuchet MS","Segoe UI",sans-serif;--body:"Nunito","Segoe UI",system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--night);color:var(--ice);font-family:var(--body);font-weight:500;font-size:17px;line-height:1.4}
+body{padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p,ul{margin:0;padding:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:16px;font-family:var(--display);font-weight:600;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--star);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="pg" viewBox="0 0 64 72">
+<path d="M12 44q-8 8-4 16 6-4 8-12z" fill="#22305e" stroke="#bfe6ff" stroke-width="1.5"/><path d="M52 44q8 8 4 16-6-4-8-12z" fill="#22305e" stroke="#bfe6ff" stroke-width="1.5"/>
+<ellipse cx="32" cy="40" rx="22" ry="28" fill="#22305e" stroke="#bfe6ff" stroke-width="1.5"/>
+<ellipse cx="32" cy="46" rx="14" ry="19" fill="#f4f9ff"/>
+<circle cx="24" cy="25" r="3.4" fill="#fff"/><circle cx="40" cy="25" r="3.4" fill="#fff"/>
+<circle cx="24.7" cy="25.5" r="1.7" fill="#0b1430"/><circle cx="40.7" cy="25.5" r="1.7" fill="#0b1430"/>
+<path d="M27 31h10l-5 6z" fill="#ffb347"/>
+<path d="M13 37q19 8 38 0v6q-19 8-38 0z" fill="currentColor"/><path d="M40 42l7 12-8-2z" fill="currentColor"/>
+<ellipse cx="23" cy="68" rx="7" ry="3.5" fill="#ffb347"/><ellipse cx="41" cy="68" rx="7" ry="3.5" fill="#ffb347"/>
+</symbol></svg>
+
+<style>
+.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.top h1{font-family:var(--display);font-size:1.1rem;font-weight:700;flex:1;white-space:nowrap}
+.icon{background:var(--panel);border:1px solid var(--line);min-width:44px;height:44px;padding:0 10px;font-size:.82rem}
+.icon[aria-pressed="true"]{border-color:var(--k0);color:var(--k0)}
+.icon[aria-pressed="false"]{color:var(--mute);text-decoration:line-through}
+</style>
+<header class="top">
+  <h1>Beat the clock</h1>
+  <button class="icon" id="musicBtn" type="button" aria-pressed="true">Music</button>
+  <button class="icon" id="voiceBtn" type="button" aria-pressed="true">Voice</button>
+  <button class="icon" id="gearBtn" type="button" aria-expanded="false" aria-controls="settings">Setup</button>
+</header>
+
+<style>
+.sky{position:relative;overflow:hidden;border-radius:24px;padding:18px 0 0;background:linear-gradient(#0a1230,#1a2c66 70%,#2b3f85);text-align:center;--dawn:0}
+.dawn{position:absolute;inset:0;background:linear-gradient(#24508a,#4f7fb5 45%,#f2a97c 88%,#ffd9a0);opacity:var(--dawn);transition:opacity 1s linear}
+.sky>*:not(.dawn){position:relative}
+.eyebrow{font-weight:800;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:#cfe0ff}
+.count{font-family:var(--display);font-weight:700;font-size:clamp(3.4rem,19vw,5rem);line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 2px 12px rgba(6,12,36,.55)}
+.sky.hot .count{animation:pulse 1s ease-in-out infinite;color:#ffe6d6}
+.sky.final{box-shadow:0 0 0 3px var(--sun),0 0 26px rgba(255,148,102,.6)}
+.sky.final .count{animation-duration:.45s;color:#ffd0b8}
+.sky.final .sun{box-shadow:0 0 26px 12px rgba(255,148,102,.8)}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.lead{font-weight:800;padding:4px 12px 0;text-shadow:0 1px 8px rgba(6,12,36,.7);display:flex;justify-content:center;gap:6px 14px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.lead .b0{color:#b9fff7}.lead .b1{color:#e6d9ff}
+.track{height:112px;margin-top:6px}
+.ground{position:absolute;left:0;right:0;bottom:0;height:22px;background:linear-gradient(#f4f9ff,#cfe3f7);border-radius:60% 60% 0 0/14px 14px 0 0}
+.lane{position:absolute;left:38px;right:48px;top:0;bottom:0}
+.lane>*{position:absolute;transform:translateX(-50%);transition:left .6s ease}
+.dot{bottom:7px;width:9px;height:9px;border-radius:50%;background:#7f97c4}
+.dot.done{background:var(--star);box-shadow:0 0 0 3px rgba(255,209,102,.35)}
+.sun{top:2px;width:30px;height:30px;border-radius:50%;background:radial-gradient(#fff3c4,var(--sun) 65%);box-shadow:0 0 18px 6px rgba(255,148,102,.55)}
+.sun::after{content:"";position:absolute;left:50%;top:30px;width:2px;height:62px;margin-left:-1px;background:linear-gradient(rgba(255,148,102,.7),rgba(255,148,102,0))}
+.pgm{width:42px;height:48px}
+#pgm0{bottom:16px;color:var(--k0);margin-left:-9px}#pgm1{bottom:8px;color:var(--k1);margin-left:9px}
+.stop{position:absolute;right:8px;bottom:14px;background:var(--star);color:#3a2a00;font-family:var(--display);font-weight:700;font-size:.7rem;padding:3px 6px;border-radius:5px}
+.stop::after{content:"";position:absolute;left:50%;top:100%;width:3px;height:10px;margin-left:-1.5px;background:#7b6a3a}
+.key{display:flex;justify-content:center;gap:6px 14px;flex-wrap:wrap;font-size:.8rem;font-weight:800;color:var(--mute);padding-top:2px}
+.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+</style>
+<section class="sky" id="sky" aria-label="Race to the bus">
+  <div class="dawn"></div>
+  <p class="eyebrow" id="skyLabel">Time to get ready</p>
+  <p class="count" id="count">45:00</p>
+  <p class="lead" id="lead"></p>
+  <div class="track">
+    <div class="ground"></div>
+    <div class="lane" id="lane">
+      <div class="sun" id="sun" style="left:0%"></div>
+      <svg class="pgm" id="pgm0" style="left:0%" aria-hidden="true"><use href="#pg"/></svg>
+      <svg class="pgm" id="pgm1" style="left:0%" aria-hidden="true"><use href="#pg"/></svg>
+    </div>
+    <div class="stop">BUS</div>
+  </div>
+</section>
+<p class="key"><span><i style="background:var(--sun)"></i>The sun is the clock</span><span><i style="background:var(--k0)"></i><span id="key0"></span></span><span><i style="background:var(--k1)"></i><span id="key1"></span></span></p>
+
+<style>
+.bubble{background:var(--ice);color:#12204a;border-radius:20px 20px 20px 6px;padding:12px 16px;font-weight:800;font-size:1.05rem;text-wrap:pretty}
+.bubble small{display:block;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:#4a5f92}
+.go{display:flex;flex-direction:column;gap:10px}
+.primary{background:var(--k0);color:#0b2540;font-size:1.3rem;padding:18px;min-height:64px}
+.ghost{background:transparent;border:2px solid var(--line);padding:12px;min-height:48px;font-size:1rem}
+.note{font-size:.88rem;color:var(--mute);font-weight:700;text-align:center}
+.win{background:linear-gradient(135deg,#2a3c75,#3b2f6b);border:2px solid var(--star);border-radius:20px;padding:16px;text-align:center;display:flex;flex-direction:column;gap:8px}
+.win h2{font-family:var(--display);font-size:1.5rem}
+.winrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.winrow div{background:rgba(12,22,51,.5);border-radius:14px;padding:10px;font-weight:800;overflow-wrap:anywhere}
+.winrow b{display:block;font-family:var(--display);font-size:2rem;color:var(--star)}
+</style>
+<div class="bubble" aria-live="polite"><small id="sayTag">Bobble and Pengy say</small><span id="say">Ready when you are. Tap Start the morning when feet hit the floor.</span></div>
+
+<section class="win" id="win" hidden>
+  <h2 id="winTitle">Morning done!</h2>
+  <div class="winrow" id="winRow"></div>
+  <p class="note" id="winNote"></p>
+</section>
+
+<div class="go" id="go">
+  <button class="primary" id="startBtn" type="button">Start the morning</button>
+  <button class="ghost" id="practiceBtn" type="button">Practice run at 10x speed</button>
+</div>
+<p class="note" id="runNote" hidden></p>
+
+<style>
+.steps{list-style:none;display:flex;flex-direction:column;gap:10px}
+.step{background:var(--panel);border:2px solid transparent;border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.step.cur{border-color:var(--star)}
+.step.done{opacity:.8}
+.st-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.st-name{font-family:var(--display);font-weight:600;font-size:1.15rem;flex:1;min-width:0;overflow-wrap:anywhere}
+.step.cur .st-name{font-size:1.45rem}
+.st-by{color:var(--mute);font-weight:700;font-size:.9rem;font-variant-numeric:tabular-nums}
+.pill{border-radius:999px;padding:3px 10px;font-weight:800;font-size:.85rem;font-variant-numeric:tabular-nums;background:#22346b}
+.pill:empty{display:none}
+.pill.over{background:transparent;border:2px solid var(--sun);color:#ffd2bd}
+.st-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tick{background:#22346b;border:2px solid var(--line);min-height:52px;font-size:1.05rem;padding:8px;overflow-wrap:anywhere}
+.tick.k0{border-color:rgba(127,227,224,.55)}.tick.k1{border-color:rgba(201,174,255,.6)}
+.step.cur .tick{min-height:72px;font-size:1.3rem}
+.tick.k0[aria-pressed="true"]{background:var(--k0);border-color:var(--k0);color:#0b2540}
+.tick.k1[aria-pressed="true"]{background:var(--k1);border-color:var(--k1);color:#22124a}
+.tick:disabled{opacity:.55;cursor:default}
+</style>
+<ul class="steps" id="steps"></ul>
+
+<style>
+.card{background:var(--panel);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.card h2{font-family:var(--display);font-size:1.15rem;font-weight:600}
+.card h3{font-family:var(--display);font-size:.95rem;font-weight:600;color:var(--mute)}
+.kids{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kid{background:var(--night);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0;border-top:4px solid var(--kc)}
+.kid .who{display:flex;align-items:center;gap:6px;font-weight:800;overflow-wrap:anywhere}
+.kid .who svg{width:26px;height:30px;flex:none;color:var(--kc)}
+.kid .n{font-family:var(--display);font-size:2.3rem;font-weight:700;color:var(--star);line-height:1;font-variant-numeric:tabular-nums}
+.kid small{color:var(--mute);font-weight:700;font-size:.8rem}
+.bar{height:12px;border-radius:999px;background:#22346b;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb347,var(--star));border-radius:999px;transition:width .6s ease}
+.small{background:var(--star);color:#3a2a00;padding:10px 14px;min-height:44px}
+.plain{background:#22346b;border:1px solid var(--line);padding:10px 14px;min-height:44px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 4px;border-top:1px solid var(--line);font-weight:700;font-size:.92rem}
+th{color:var(--mute);font-size:.8rem;border-top:0}
+td.late{color:var(--mute)}
+</style>
+<section class="card" id="tracker" aria-label="Star tracker">
+  <h2>Star tracker</h2>
+  <div class="kids" id="kidCards"></div>
+  <p class="note" id="rewardLine" style="text-align:left"></p>
+  <h3>Recent mornings</h3>
+  <table><thead><tr><th>Day</th><th id="th0"></th><th id="th1"></th></tr></thead><tbody id="hist"></tbody></table>
+  <p class="note" style="text-align:left">A gold number means she was out the door on time.</p>
+</section>
+
+<style>
+.set label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:.9rem;color:var(--mute);min-width:0}
+.set input,.set textarea{background:var(--night);border:1px solid var(--line);border-radius:12px;padding:10px;min-height:44px;color:var(--ice);width:100%;min-width:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.srow{display:grid;grid-template-columns:1fr 7.2em 44px;gap:8px;align-items:end}
+.srow button{height:44px;background:#22346b;border:1px solid var(--line)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.adj{display:flex;align-items:center;gap:8px;font-weight:800}
+.adj span{flex:1;min-width:0;overflow-wrap:anywhere}
+.adj button{width:48px;height:44px;background:#22346b;border:1px solid var(--line);font-size:1.2rem}
+</style>
+<section class="card set" id="settings" hidden aria-label="Parent setup">
+  <h2>Parent setup</h2>
+  <div class="two">
+    <label>First kid<input id="k0name" maxlength="20" autocomplete="off"></label>
+    <label>Her penguin<input id="k0buddy" maxlength="20" autocomplete="off"></label>
+  </div>
+  <div class="two">
+    <label>Second kid<input id="k1name" maxlength="20" autocomplete="off"></label>
+    <label>Her penguin<input id="k1buddy" maxlength="20" autocomplete="off"></label>
+  </div>
+  <div class="two">
+    <label>Wake up<input id="wake" type="time"></label>
+    <label>Out the door<input id="leave" type="time"></label>
+  </div>
+  <h3>Steps before the door</h3>
+  <div id="stepEdit" style="display:flex;flex-direction:column;gap:8px"></div>
+  <button class="plain" id="addStep" type="button">Add a step</button>
+  <div class="two">
+    <label>Stars for a reward<input id="goal" type="number" min="5" max="500" inputmode="numeric"></label>
+    <label>The reward<input id="reward" maxlength="40" placeholder="Pick one together" autocomplete="off"></label>
+  </div>
+  <p class="note" style="text-align:left">Each kid earns 1 star for every step she finishes before its time, and 2 more for being out the door on time.</p>
+  <div class="acts">
+    <button class="small" id="saveSet" type="button">Save setup</button>
+    <button class="plain" id="resetDay" type="button">Clear today's run</button>
+  </div>
+  <p class="note" id="setNote" style="text-align:left" hidden></p>
+  <h3>Fix or add stars</h3>
+  <div class="adj"><span id="adj0n"></span><button type="button" id="adj0m" aria-label="Take one star from first kid">−</button><button type="button" id="adj0p" aria-label="Give one star to first kid">+</button></div>
+  <div class="adj"><span id="adj1n"></span><button type="button" id="adj1m" aria-label="Take one star from second kid">−</button><button type="button" id="adj1p" aria-label="Give one star to second kid">+</button></div>
+  <h3>Star backup</h3>
+  <p class="note" style="text-align:left">Copy the backup code and keep it somewhere safe, like a note. Paste it here to restore stars on a new phone.</p>
+  <div class="acts"><button class="plain" id="copyBak" type="button">Copy backup code</button></div>
+  <label>Backup code<textarea id="bakIn" rows="2" autocomplete="off" spellcheck="false"></textarea></label>
+  <div class="acts"><button class="plain" id="restoreBak" type="button">Restore from code</button></div>
+  <p class="note" id="bakNote" style="text-align:left" hidden></p>
+</section>
+
+<script>
+(function(){
+"use strict";
+/* PURE-START */
+function hm(s){var m=/^(\d{1,2}):(\d{2})/.exec(s||"");return m?(+m[1])*60+(+m[2]):0}
+function clock(min){min=((Math.round(min)%1440)+1440)%1440;var h=Math.floor(min/60),m=min%60;return ((h+11)%12+1)+":"+String(m).padStart(2,"0")}
+function dur(ms){ms=Math.max(0,ms);var s=Math.ceil(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function plan(cfg,day0){
+  var wake=hm(cfg.wake),leave=hm(cfg.leave);if(leave<=wake)leave=wake+45;
+  var mid=(cfg.steps||[]).filter(function(s){return s&&s.label}).map(function(s){return{id:String(s.id),label:String(s.label),by:Math.min(Math.max(hm(s.by),wake+1),leave)}}).sort(function(a,b){return a.by-b.by});
+  mid.push({id:"door",label:"Out the door",by:leave});
+  return{wakeMs:day0+wake*6e4,leaveMs:day0+leave*6e4,steps:mid.map(function(s){return{id:s.id,label:s.label,byMs:day0+s.by*6e4}})};
+}
+function scoreKid(steps,ticks,i){
+  var stars=0,per={};
+  steps.forEach(function(s){var t=(ticks[s.id]||[])[i];var done=t!=null;var ok=done&&t<=s.byMs;per[s.id]={done:done,onTime:ok};if(ok)stars++});
+  var d=per.door||{done:false,onTime:false};if(d.done&&d.onTime)stars+=2;
+  return{stars:stars,per:per,finished:d.done,onTime:d.done&&d.onTime};
+}
+function applyDay(k,day,stars,finished,onTime){
+  k=k||{};var total=+k.stars||0,life=+k.life||0,sb=+k.streak||0;
+  if(k.lastDay===day){total-=(+k.lastDayStars||0);life-=(+k.lastDayStars||0);sb=+k.streakBefore||0}
+  return{stars:Math.max(0,total+stars),life:Math.max(0,life+stars),streak:finished?(onTime?sb+1:0):sb,streakBefore:sb,lastDay:day,lastDayStars:stars};
+}
+function upsertHist(hist,day,i,stars,flag){
+  hist=(hist||[]).map(function(h){return{d:h.d,s:[h.s[0],h.s[1]],o:[h.o[0],h.o[1]]}});
+  var h=hist.filter(function(x){return x.d===day})[0];if(!h){h={d:day,s:[0,0],o:[null,null]};hist.push(h)}
+  h.s[i]=stars;h.o[i]=flag;hist.sort(function(a,b){return a.d<b.d?1:-1});return hist.slice(0,60);
+}
+/* PURE-END */
+if(typeof module!=="undefined"&&typeof document==="undefined"){module.exports={hm:hm,clock:clock,dur:dur,plan:plan,scoreKid:scoreKid,applyDay:applyDay,upsertHist:upsertHist};return}
+
+var DEF={kids:[{name:"Kid 1",buddy:"Bobble"},{name:"Kid 2",buddy:"Pengy"}],wake:"06:45",leave:"07:30",goal:30,reward:"",steps:[
+ {id:"up",label:"Feet on the floor",by:"06:50"},{id:"dressed",label:"Get dressed",by:"07:00"},{id:"eat",label:"Eat breakfast",by:"07:15"},
+ {id:"teeth",label:"Teeth and hair",by:"07:20"},{id:"gear",label:"Shoes, coat, bag",by:"07:27"}]};
+var $=function(id){return document.getElementById(id)},noop=function(){};
+var inClaude=!!(window.claude&&window.claude.use);
+function lsGet(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function copy(o){return JSON.parse(JSON.stringify(o))}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function day0(){var d=new Date();d.setHours(0,0,0,0);return d.getTime()}
+function cleanCfg(c){
+  c=Object.assign({},c||{});var kids=Array.isArray(c.kids)?c.kids:(Array.isArray(c.names)?[{name:c.names[0]},{name:c.names[1]}]:[]);
+  var out={wake:c.wake||DEF.wake,leave:c.leave||DEF.leave,goal:Math.min(500,Math.max(5,+c.goal||30)),reward:String(c.reward||""),steps:Array.isArray(c.steps)?c.steps:DEF.steps};
+  out.kids=[0,1].map(function(i){var k=kids[i]||{};return{name:String(k.name||DEF.kids[i].name),buddy:String(k.buddy||DEF.kids[i].buddy)}});return out;
+}
+function cleanTrk(t){
+  t=t||{};var k=Array.isArray(t.k)?t.k:[];
+  return{k:[0,1].map(function(i){var x=k[i]||{};return{stars:Math.max(0,+x.stars||0),life:Math.max(0,+x.life||0),streak:+x.streak||0,streakBefore:+x.streakBefore||0,lastDay:String(x.lastDay||""),lastDayStars:+x.lastDayStars||0}}),
+    hist:(Array.isArray(t.hist)?t.hist:[]).filter(function(h){return h&&h.d&&Array.isArray(h.s)&&Array.isArray(h.o)}).slice(0,60)};
+}
+function fromOldProgress(p){ /* v1 kept one shared total: give each kid the team's stars */
+  var s=Math.max(0,+p.stars||0),k={stars:s,life:s,streak:+p.streak||0,streakBefore:+p.streakBefore||0,lastDay:String(p.lastDay||""),lastDayStars:+p.lastDayStars||0};
+  var t={k:[k,copy(k)],hist:[]};if(p.lastDay){var f=p.lastOnTime?1:0;t.hist=[{d:String(p.lastDay),s:[k.lastDayStars,k.lastDayStars],o:[f,f]}]}return cleanTrk(t);
+}
+
+var cfg=cleanCfg(lsGet("btc2.cfg")||lsGet("btc.cfg")),trk=cleanTrk(lsGet("btc2.trk")||(lsGet("btc.prog")?fromOldProgress(lsGet("btc.prog")):null)),S=null,P=null,db=null,tts=null;
+var voiceOn=lsGet("btc.voice")!==false,musicOn=lsGet("btc.music")!==false,dirtyCfg=false,dirtyTrk=false,pushT=0,curDay=today(),pills={},stopArmed=0;
+
+/* ---------- music: a looping chase tune that grows with the morning ---------- */
+var AC=null,master=null,dlyIn=null,dly=null,noiseBuf=null,mTimer=null,nextT=0,stp=0,inten=0,duck=1,trans=0,wantTrans=0;
+var PROG=[{r:38,c:[62,65,69]},{r:34,c:[58,62,65]},{r:41,c:[60,65,69]},{r:36,c:[60,64,67]}];
+var MEL=[[[0,74,3],[3,72,1],[4,69,4],[8,65,2],[10,67,2],[12,69,4]],[[0,70,3],[3,69,1],[4,65,4],[8,62,2],[10,65,2],[12,67,4]],
+ [[0,69,3],[3,72,1],[4,77,4],[8,76,2],[10,72,2],[12,69,4]],[[0,67,2],[2,72,2],[4,76,4],[8,74,2],[10,72,2],[12,67,2],[14,64,2]],
+ [[0,74,2],[2,77,2],[4,81,4],[8,79,2],[10,77,2],[12,74,4]],[[0,74,3],[3,70,1],[4,77,4],[8,74,2],[10,70,2],[12,65,4]],
+ [[0,72,2],[2,69,2],[4,72,2],[6,77,2],[8,81,4],[12,79,2],[14,77,2]],[[0,76,4],[4,72,2],[6,76,2],[8,79,4],[12,72,2],[14,73,2]]];
+function mtof(m){return 440*Math.pow(2,(m-69)/12)}
+function audioReady(){try{
+  if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(!C)return false;AC=new C();
+    var comp=AC.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=5;comp.connect(AC.destination);
+    master=AC.createGain();master.gain.value=.0001;master.connect(comp);
+    dlyIn=AC.createGain();dly=AC.createDelay(1);dly.delayTime.value=.33;var fb=AC.createGain();fb.gain.value=.3;var wet=AC.createGain();wet.gain.value=.3;
+    dlyIn.connect(dly);dly.connect(fb);fb.connect(dly);dly.connect(wet);wet.connect(master);
+    noiseBuf=AC.createBuffer(1,Math.floor(AC.sampleRate*.3),AC.sampleRate);var d=noiseBuf.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  if(AC.state!=="running")AC.resume();return true}catch(e){return false}}
+function voice(type,m,t,a,peak,d,cut,send,det,dest){
+  var o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type=type;o.frequency.value=mtof(m+trans);if(det)o.detune.value=det;
+  f.type="lowpass";f.frequency.value=cut;f.Q.value=1.2;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);
+  o.connect(f);f.connect(g);g.connect(dest||master);if(send){var s=AC.createGain();s.gain.value=send;g.connect(s);s.connect(dlyIn)}o.start(t);o.stop(t+a+d+.05)}
+function noise(t,peak,d,type,freq){var s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseBuf;f.type=type;f.frequency.value=freq;
+  g.gain.setValueAtTime(peak,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+d+.02)}
+function kick(t,v){var o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.2);o.connect(g);g.connect(master);o.start(t);o.stop(t+.22)}
+function musicStart(){if(!musicOn||mTimer||!audioReady())return;nextT=AC.currentTime+.08;stp=0;mTimer=setInterval(sched,80)}
+function musicStop(){if(mTimer){clearInterval(mTimer);mTimer=null}if(AC&&master)master.gain.setTargetAtTime(.0001,AC.currentTime,.15)}
+function sched(){if(!AC)return;var I=inten;master.gain.setTargetAtTime((.4+.15*I)*duck,AC.currentTime,.15);
+  while(nextT<AC.currentTime+.35){var d16=60/(104+52*I)/4,s=stp%16,bar=Math.floor(stp/16),ch=PROG[bar%4],t=nextT;
+    if(s===0){trans=wantTrans;dly.delayTime.setValueAtTime(Math.min(.9,d16*3),t);
+      ch.c.forEach(function(m){voice("sawtooth",m-12,t,.25,.035,d16*16,650+600*I,0,-8);voice("sawtooth",m,t,.25,.028,d16*16,650+600*I,0,7)})}
+    if(I<.25){if(s===0||s===8)voice("triangle",ch.r+12,t,.01,.32,d16*7,500)}
+    else if(s%2===0)voice("sawtooth",ch.r+[0,0,12,0,0,12,7,12][s/2],t,.005,.3,d16*1.8,350+900*I);
+    if(I>=.5||s%2===0){var k=I>=.5?s:s/2;voice("triangle",ch.c[k%3]+12*(Math.floor(k/3)%2)+12,t,.004,.11,.2,2600,.5)}
+    if(I>=.2){var up=I>=.8?12:0;MEL[bar%8].forEach(function(n){if(n[0]===s){voice("square",n[1]+up,t,.012,.08,d16*n[2]*.95,1800+1500*I,.35);voice("triangle",n[1]+up+12,t,.012,.045,d16*n[2]*.9,4200,0)}})}
+    if(I>=.5?s%4===0:(s===0||(I>=.2&&s===8)||(I>=.35&&s===10)))kick(t,.8);
+    if(I>=.4&&(s===4||s===12)){noise(t,.32,.14,"bandpass",1800);voice("triangle",50,t,.002,.2,.09,900)}
+    if(I>=.2&&(s%4===2||(I>=.65&&s%2===0)||I>=.85))noise(t,s%4===2?.13:.07,.04,"highpass",7000);
+    nextT+=d16;stp++}}
+function fanfare(win){if(!musicOn||!audioReady())return;var g=AC.createGain();g.gain.value=.5;g.connect(AC.destination);var t=AC.currentTime+.05,sv=trans;trans=0;
+  (win?[62,66,69,74,69,74,78]:[69,66,62]).forEach(function(m,i){var last=win&&i===6;voice("square",m,t+i*.12,.01,.14,last?.7:.15,2600,0,0,g);voice("triangle",m-12,t+i*.12,.01,.2,last?.7:.15,1500,0,0,g)});trans=sv}
+
+/* ---------- time, speech ---------- */
+function simNow(){return S?S.simStart+(Date.now()-S.startReal)*S.speed:null}
+function realAt(simMs){return S?S.startReal+(simMs-S.simStart)/S.speed:simMs}
+function clockAt(simMs){var d=new Date(realAt(simMs));return clock(d.getHours()*60+d.getMinutes())}
+function saveS(){lsSet("btc2.session",S)}
+function say(text,who){
+  $("sayTag").textContent=who===0||who===1?cfg.kids[who].buddy+" says":cfg.kids[0].buddy+" and "+cfg.kids[1].buddy+" say";$("say").textContent=text;if(!voiceOn)return;
+  if(tts){try{tts.speak(text,{voice:who===1?"rounded":"airy",rate:1.05,language:"en"}).catch(noop)}catch(e){}}
+  else if(!inClaude&&window.speechSynthesis){try{var u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.pitch=who===1?1.7:1.3;u.rate=1.05;u.onstart=function(){duck=.45};u.onend=u.onerror=function(){duck=1};speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+}
+function el(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n}
+function frac(ms){return Math.min(1,Math.max(0,(ms-P.wakeMs)/(P.leaveMs-P.wakeMs)))}
+function kidMs(r){var t=P.wakeMs;for(var i=0;i<P.steps.length;i++){if(r.per[P.steps[i].id].done)t=P.steps[i].byMs;else break}return t}
+function scores(){var t=S?S.ticks:{};return[scoreKid(P.steps,t,0),scoreKid(P.steps,t,1)]}
+function stepOf(id){return P.steps.filter(function(s){return s.id===id})[0]}
+
+/* ---------- rendering ---------- */
+function renderSteps(){
+  var ul=$("steps"),r=scores(),cur=null;pills={};ul.textContent="";
+  var lane=$("lane");Array.prototype.slice.call(lane.querySelectorAll(".dot")).forEach(function(d){d.remove()});
+  P.steps.forEach(function(s){
+    var both=r[0].per[s.id].done&&r[1].per[s.id].done;if(!both&&cur===null)cur=s.id;
+    var li=el("li","step"+(both?" done":"")+(cur===s.id&&S&&!S.done?" cur":""));
+    var top=el("div","st-top");top.appendChild(el("span","st-name",s.label));
+    if(!S||!S.practice)top.appendChild(el("span","st-by","by "+clockAt(s.byMs)));
+    var pill=el("span","pill");if(!both)pills[s.id]={n:pill,by:s.byMs,cur:cur===s.id};top.appendChild(pill);li.appendChild(top);
+    var btns=el("div","st-btns");
+    [0,1].forEach(function(i){var st=r[i].per[s.id];var b=el("button","tick k"+i,(st.done?"✓ ":"")+cfg.kids[i].name+(st.onTime?" ★":""));b.type="button";b.setAttribute("aria-pressed",st.done?"true":"false");b.disabled=!S||S.done;b.addEventListener("click",function(){tap(s.id,i)});btns.appendChild(b)});
+    li.appendChild(btns);ul.appendChild(li);
+    var dot=el("div","dot"+(both?" done":""));dot.style.left=frac(s.byMs)*100+"%";lane.insertBefore(dot,lane.firstChild);
+  });
+}
+function frame(){
+  if(today()!==curDay){curDay=today();if(!S||S.day!==curDay){S=null;saveS()}P=plan(cfg,day0());renderAll();return}
+  var now=simNow(),r=scores(),lead=$("lead"),sky=$("sky");
+  if(!S||S.done){sky.classList.remove("hot","final");if(mTimer)musicStop()}
+  if(!S){
+    $("count").textContent=dur(P.leaveMs-P.wakeMs);$("skyLabel").textContent="Time to get ready";
+    lead.textContent="Wake up "+clock(hm(cfg.wake))+", out the door "+clock(hm(cfg.leave));
+    $("sun").style.left="0%";$("pgm0").style.left="0%";$("pgm1").style.left="0%";sky.style.setProperty("--dawn","0");return;
+  }
+  var t=S.done?S.doneAt:now,left=(P.leaveMs-t)/S.speed;
+  $("skyLabel").textContent=S.done?(left>=0?"Done with time to spare":"Done, a little late"):(left>0?"Until the bus":"Bus time");
+  $("count").textContent=dur(Math.abs(left));
+  $("sun").style.left=frac(t)*100+"%";sky.style.setProperty("--dawn",frac(t).toFixed(3));
+  lead.textContent="";var behind=false;
+  [0,1].forEach(function(i){
+    $("pgm"+i).style.left=frac(r[i].finished?P.leaveMs:kidMs(r[i]))*100+"%";
+    var gap=(kidMs(r[i])-t)/S.speed,txt=r[i].finished?cfg.kids[i].buddy+" made it!":cfg.kids[i].buddy+" "+dur(Math.abs(gap))+(gap>=0?" ahead":" behind");
+    if(!r[i].finished&&gap<0)behind=true;lead.appendChild(el("span","b"+i,txt));
+  });
+  if(S.done)return;
+  var leftSim=P.leaveMs-now,fin=leftSim<=120000,five=leftSim<=300000;
+  sky.classList.toggle("hot",behind||five);sky.classList.toggle("final",fin);wantTrans=fin?2:0;
+  inten=Math.min(1,frac(now)*.5+(behind?.2:0)+(five?.15:0)+(fin?.2:0));
+  if(five&&leftSim>240000&&!S.warned.t5){S.warned.t5=1;saveS();say("Five minutes to the bus!")}
+  if(leftSim<=60000&&leftSim>0&&!S.warned.t1){S.warned.t1=1;saveS();say("One minute! Go, go, go!")}
+  Object.keys(pills).forEach(function(id){var p=pills[id],ms=(p.by-now)/S.speed;
+    if(ms<0){p.n.textContent="time is up";p.n.className="pill over"}else if(p.cur){p.n.textContent=dur(ms)+" left";p.n.className="pill"}else{p.n.textContent="";p.n.className="pill"}
+    if(p.cur&&!S.warned[id]&&ms>=0&&(p.by-now)<=120000&&id!=="door"){S.warned[id]=1;saveS();
+      var who=[0,1].filter(function(i){return!r[i].per[id].done});say("Two minutes left for "+stepOf(id).label.toLowerCase()+", "+who.map(function(i){return cfg.kids[i].name}).join(" and ")+"!",who.length===1?who[0]:undefined)}
+  });
+}
+function fmtDay(d){var p=d.split("-"),dt=new Date(+p[0],+p[1]-1,+p[2]);return["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][dt.getDay()]+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][dt.getMonth()]+" "+dt.getDate()}
+function renderTracker(){
+  var box=$("kidCards");box.textContent="";
+  [0,1].forEach(function(i){var k=trk.k[i],c=el("div","kid");c.style.setProperty("--kc","var(--k"+i+")");
+    var who=el("div","who"),svg=document.createElementNS("http://www.w3.org/2000/svg","svg"),use=document.createElementNS("http://www.w3.org/2000/svg","use");use.setAttribute("href","#pg");svg.appendChild(use);svg.setAttribute("aria-hidden","true");
+    who.appendChild(svg);who.appendChild(el("span",null,cfg.kids[i].name));c.appendChild(who);
+    c.appendChild(el("div","n",k.stars+" ★"));var bar=el("div","bar"),fill=el("i");fill.style.width=Math.min(100,k.stars/cfg.goal*100)+"%";bar.appendChild(fill);c.appendChild(bar);
+    c.appendChild(el("small",null,k.stars>=cfg.goal?"Reward earned!":(cfg.goal-k.stars)+" to go"));
+    c.appendChild(el("small",null,k.streak>1?k.streak+" on-time mornings in a row":k.streak===1?"1 on-time morning":"No streak yet"));
+    c.appendChild(el("small",null,k.life+(k.life===1?" star":" stars")+" earned all time"));
+    if(k.stars>=cfg.goal){var b=el("button","small","Reward given");b.type="button";b.addEventListener("click",function(){trk.k[i].stars=Math.max(0,trk.k[i].stars-cfg.goal);pushTrk();renderTracker()});c.appendChild(b)}
+    box.appendChild(c);$("th"+i).textContent=cfg.kids[i].name;$("adj"+i+"n").textContent=cfg.kids[i].name+": "+k.stars+(k.stars===1?" star":" stars");
+  });
+  $("rewardLine").textContent=cfg.goal+" stars earns "+(cfg.reward||"a reward you pick together")+".";
+  var tb=$("hist");tb.textContent="";
+  if(!trk.hist.length){var tr0=el("tr"),td0=el("td","late","No mornings yet. The first real run shows up here.");td0.colSpan=3;tr0.appendChild(td0);tb.appendChild(tr0)}
+  trk.hist.slice(0,7).forEach(function(h){var tr=el("tr");tr.appendChild(el("td",null,fmtDay(h.d)));
+    [0,1].forEach(function(i){var td=el("td",h.o[i]===1?null:"late",(+h.s[i]||0)+" ★");if(h.o[i]===1)td.style.color="var(--star)";tr.appendChild(td)});tb.appendChild(tr)});
+}
+function renderControls(){
+  $("go").hidden=!!S;$("win").hidden=!(S&&S.done)||!!S.hideWin;var n=$("runNote");n.hidden=!S;n.textContent="";if(!S)return;
+  var txt=S.practice?"Practice run. No stars are saved. ":S.shifted?"Started outside the usual window, so the clock runs from now. ":"";
+  n.appendChild(document.createTextNode(txt));
+  var b=el("button","plain",S.practice?(S.done?"Close practice":"Stop practice"):(S.done?"Hide summary":"End the morning"));b.type="button";b.style.marginLeft="6px";
+  b.hidden=S.done&&!S.practice&&!!S.hideWin;
+  b.addEventListener("click",function(){
+    if(S.done&&!S.practice){S.hideWin=1;saveS();renderControls();return}
+    if(S.practice&&S.done){S=null;saveS();renderAll();say("Ready when you are.");return}
+    if(Date.now()-stopArmed<4000){if(S.practice){S=null;saveS();renderAll();say("Ready when you are.")}else finishRun()}else{stopArmed=Date.now();b.textContent="Tap again to confirm"}});
+  n.appendChild(b);
+  if(S.done){var r=scores(),row=$("winRow");row.textContent="";$("winTitle").textContent=r[0].onTime&&r[1].onTime?"Both beat the clock!":"Morning done!";
+    [0,1].forEach(function(i){var d=el("div");d.style.borderTop="4px solid var(--k"+i+")";d.appendChild(document.createTextNode(cfg.kids[i].name));d.appendChild(el("b",null,r[i].stars+" ★"));d.appendChild(document.createTextNode(r[i].onTime?"On time!":r[i].finished?"Out the door":"Not finished"));row.appendChild(d)});
+    $("winNote").textContent=S.practice?"Practice stars do not count. The real run starts when feet hit the floor.":"Stars are saved in the star tracker below."}
+}
+function renderAll(){
+  [0,1].forEach(function(i){$("key"+i).textContent=cfg.kids[i].buddy+" is "+cfg.kids[i].name});
+  $("voiceBtn").setAttribute("aria-pressed",voiceOn?"true":"false");$("musicBtn").setAttribute("aria-pressed",musicOn?"true":"false");
+  renderSteps();renderTracker();renderControls();frame();
+}
+
+/* ---------- the run ---------- */
+function start(practice){
+  var now=Date.now(),inWin=now>=P.wakeMs-20*6e4&&now<P.leaveMs;
+  S={day:today(),startReal:now,simStart:(practice||!inWin)?P.wakeMs:now,speed:practice?10:1,practice:!!practice,shifted:!practice&&!inWin,ticks:{},warned:{},done:false,doneAt:null};
+  saveS();try{if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(noop)}catch(e){}
+  renderAll();musicStart();
+  var mins=Math.max(1,Math.round((P.leaveMs-simNow())/6e4)),first=P.steps[0].label.toLowerCase(),k=cfg.kids;
+  say(practice?"Practice run! Everything goes ten times faster. First up: "+first+".":"Good morning, "+k[0].name+" and "+k[1].name+"! "+k[0].buddy+" and "+k[1].buddy+" have "+mins+" minutes to beat the sun to the bus. First up: "+first+".");
+}
+function bank(){
+  if(!S||S.practice)return;var r=scores();
+  [0,1].forEach(function(i){trk.k[i]=applyDay(trk.k[i],S.day,r[i].stars,r[i].finished,r[i].onTime);trk.hist=upsertHist(trk.hist,S.day,i,r[i].stars,r[i].finished?(r[i].onTime?1:0):null)});
+  pushTrk();renderTracker();
+}
+function finishRun(){if(!S||S.done)return;S.done=true;S.doneAt=simNow();musicStop();bank();saveS();renderAll()}
+function tap(id,i){
+  if(!S||S.done)return;musicStart();var t=S.ticks[id]||(S.ticks[id]=[null,null]),was=t[i]!=null;t[i]=was?null:simNow();
+  var r=scores(),st=r[i].per[id],name=cfg.kids[i].name;
+  if(!was){
+    if(id==="door"){fanfare(r[i].onTime);say(r[i].onTime?name+" beat the clock! "+r[i].stars+" stars today!":name+" is out the door with "+r[i].stars+" stars. Tomorrow we beat the sun!",i)}
+    else say(st.onTime?"Star for "+name+"! "+stepOf(id).label+": done.":stepOf(id).label+": done, "+name+". Keep waddling!",i);
+  }
+  saveS();
+  if(r[0].finished&&r[1].finished){finishRun();return}
+  bank();renderSteps();renderControls();frame();
+}
+
+/* ---------- saving ---------- */
+function pushTrk(){
+  lsSet("btc2.trk",trk);if(!inClaude)return;dirtyTrk=true;clearTimeout(pushT);
+  pushT=setTimeout(function(){if(!db)return;db.doc("family/tracker").set(copy(trk)).then(function(){dirtyTrk=false}).catch(noop)},1200);
+}
+function pushCfg(){lsSet("btc2.cfg",cfg);if(!inClaude)return;if(!db){dirtyCfg=true;return}db.doc("family/settings").set(copy(cfg)).then(function(){dirtyCfg=false}).catch(function(){dirtyCfg=true})}
+function connect(d){
+  if(!d)return;db=d;
+  if(dirtyCfg)pushCfg();else db.doc("family/settings").get().then(function(snap){if(snap&&snap.exists&&!dirtyCfg){cfg=cleanCfg(copy(snap.data()));lsSet("btc2.cfg",cfg);P=plan(cfg,day0());renderAll()}}).catch(noop);
+  if(dirtyTrk){pushTrk();return}
+  db.doc("family/tracker").get().then(function(snap){
+    if(dirtyTrk)return;
+    if(snap&&snap.exists){trk=cleanTrk(copy(snap.data()));lsSet("btc2.trk",trk);renderTracker();return}
+    if(snap&&snap.metadata&&snap.metadata.fromCache)return;
+    return db.doc("family/progress").get().then(function(old){if(dirtyTrk)return;if(old&&old.exists){trk=fromOldProgress(copy(old.data()));lsSet("btc2.trk",trk);renderTracker()}});
+  }).catch(noop);
+}
+
+/* ---------- setup panel ---------- */
+function stepRow(s){
+  var row=el("div","srow"),id=s.id||("s"+Math.random().toString(36).slice(2,8));row.dataset.id=id;
+  var l1=el("label",null,"Step"),a=el("input");a.id="lab_"+id;a.maxLength=28;a.value=s.label||"";a.autocomplete="off";l1.appendChild(a);
+  var l2=el("label",null,"Done by"),b=el("input");b.id="by_"+id;b.type="time";b.value=s.by||cfg.wake;l2.appendChild(b);
+  var x=el("button",null,"✕");x.type="button";x.setAttribute("aria-label","Remove step");x.addEventListener("click",function(){row.remove()});
+  row.appendChild(l1);row.appendChild(l2);row.appendChild(x);return row;
+}
+function fillSetup(){
+  [0,1].forEach(function(i){$("k"+i+"name").value=cfg.kids[i].name;$("k"+i+"buddy").value=cfg.kids[i].buddy});
+  $("wake").value=cfg.wake;$("leave").value=cfg.leave;$("goal").value=cfg.goal;$("reward").value=cfg.reward;
+  var box=$("stepEdit");box.textContent="";cfg.steps.forEach(function(s){box.appendChild(stepRow(s))});
+}
+function note(id,t){var n=$(id);n.hidden=!t;n.textContent=t||""}
+$("gearBtn").addEventListener("click",function(){var s=$("settings"),open=s.hidden;if(open)fillSetup();s.hidden=!open;this.setAttribute("aria-expanded",open?"true":"false");note("setNote","");note("bakNote","");if(open)s.scrollIntoView({block:"start"})});
+$("addStep").addEventListener("click",function(){$("stepEdit").appendChild(stepRow({label:"",by:$("wake").value||cfg.wake}))});
+$("saveSet").addEventListener("click",function(){
+  var w=$("wake").value,l=$("leave").value;if(!w||!l||hm(l)<=hm(w)){note("setNote","Out the door has to be later than wake up.");return}
+  var steps=[];Array.prototype.forEach.call($("stepEdit").children,function(row){var id=row.dataset.id,lab=$("lab_"+id).value.trim(),by=$("by_"+id).value;if(lab&&by)steps.push({id:id,label:lab,by:by})});
+  cfg=cleanCfg({kids:[0,1].map(function(i){return{name:$("k"+i+"name").value.trim(),buddy:$("k"+i+"buddy").value.trim()}}),wake:w,leave:l,goal:$("goal").value,reward:$("reward").value.trim(),steps:steps});
+  P=plan(cfg,day0());pushCfg();renderAll();fillSetup();note("setNote","Saved.");
+});
+$("resetDay").addEventListener("click",function(){S=null;saveS();renderAll();note("setNote","Today's run is cleared. Stars already earned stay until the next run today replaces them.")});
+[0,1].forEach(function(i){[["m",-1],["p",1]].forEach(function(a){$("adj"+i+a[0]).addEventListener("click",function(){var k=trk.k[i];if(a[1]<0&&k.stars<=0)return;k.stars+=a[1];k.life=Math.max(0,k.life+a[1]);pushTrk();renderTracker()})})});
+$("copyBak").addEventListener("click",function(){
+  var code;try{code=btoa(unescape(encodeURIComponent(JSON.stringify({cfg:cfg,trk:trk}))))}catch(e){note("bakNote","Could not make a backup code.");return}
+  $("bakIn").value=code;try{navigator.clipboard.writeText(code).then(function(){note("bakNote","Backup code copied. Paste it into a note to keep it.")},function(){note("bakNote","The code is in the box above. Select it and copy it.")})}catch(e){note("bakNote","The code is in the box above. Select it and copy it.")}
+});
+$("restoreBak").addEventListener("click",function(){
+  try{var o=JSON.parse(decodeURIComponent(escape(atob($("bakIn").value.trim()))));if(!o||!o.trk)throw 0;trk=cleanTrk(o.trk);if(o.cfg)cfg=cleanCfg(o.cfg);P=plan(cfg,day0());pushCfg();pushTrk();renderAll();fillSetup();note("bakNote","Stars restored.")}
+  catch(e){note("bakNote","That code did not work. Paste the whole backup code and try again.")}
+});
+$("voiceBtn").addEventListener("click",function(){voiceOn=!voiceOn;lsSet("btc.voice",voiceOn);if(!voiceOn){try{if(tts)tts.stop();else if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}duck=1}renderAll();if(voiceOn)say("Voice is on.")});
+$("musicBtn").addEventListener("click",function(){musicOn=!musicOn;lsSet("btc.music",musicOn);if(musicOn&&S&&!S.done)musicStart();else musicStop();renderAll()});
+$("startBtn").addEventListener("click",function(){start(false)});
+$("practiceBtn").addEventListener("click",function(){start(true)});
+
+function boot(data){
+  P=plan(cfg,day0());var saved=(data&&data.S)||lsGet("btc2.session");if(saved&&saved.day===today()&&saved.ticks)S=saved;
+  renderAll();setInterval(frame,500);
+  if(inClaude){
+    window.claude.use("tts").then(function(t){tts=t;if(!t)$("voiceBtn").hidden=true;else try{t.onState(function(s){duck=s&&s.state==="speaking"?.45:1})}catch(e){}}).catch(function(){$("voiceBtn").hidden=true});
+    window.claude.use("db").then(connect).catch(noop);
+  }else{
+    if(!window.speechSynthesis)$("voiceBtn").hidden=true;
+    try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(noop)}catch(e){}
+  }
+}
+var hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)try{hot.snapshot(function(){return{S:S}})}catch(e){}
+if(hot&&hot.ready)hot.ready(boot);else boot((hot&&hot.data)||{});
+})();
+</script>
+</body>
+</html>
